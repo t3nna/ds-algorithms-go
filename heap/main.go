@@ -13,7 +13,7 @@ type MinHeap struct {
 func (h *MinHeap) Insert(value int) {
 	h.data = append(h.data, value)
 	h.Length++
-
+	h.heapifyUp(h.Length - 1)
 }
 
 func (h *MinHeap) Delete() (int, error) {
@@ -25,11 +25,12 @@ func (h *MinHeap) Delete() (int, error) {
 	h.Length--
 
 	if h.Length == 0 {
-		h.data = h.data[:len(h.data)]
+		h.data = h.data[:0]
 		return out, nil
 	}
 
 	h.data[0] = h.data[len(h.data)-1]
+	h.data = h.data[:h.Length]
 	h.heapifyDown(0)
 
 	return out, nil
@@ -71,20 +72,17 @@ func (h *MinHeap) heapifyDown(idx int) {
 		return
 	}
 
-	lValue := h.data[lChild]
-	rValue := h.data[rChild]
-	value := h.data[idx]
-
-	if lValue > rValue && value > rValue {
-		h.data[idx] = rValue
-		h.data[rChild] = value
-		h.heapifyDown(rChild)
-	} else if lValue < rValue && value > lValue {
-		h.data[idx] = lValue
-		h.data[lChild] = value
-		h.heapifyDown(lChild)
+	smallestChild := lChild
+	if rChild < h.Length && h.data[rChild] < h.data[lChild] {
+		smallestChild = rChild
 	}
 
+	if h.data[idx] <= h.data[smallestChild] {
+		return
+	}
+
+	h.data[idx], h.data[smallestChild] = h.data[smallestChild], h.data[idx]
+	h.heapifyDown(smallestChild)
 }
 
 func NewMinHeap() *MinHeap {
