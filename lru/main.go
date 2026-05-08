@@ -1,6 +1,9 @@
 package main
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 type Node[T comparable] struct {
 	value T
@@ -33,72 +36,72 @@ func newLRU[K comparable, V comparable](cap int) LRU[K, V] {
 }
 
 func (l *LRU[K, V]) Update(key K, value V) {
-
 	node, ok := l.lookup[key]
 	if !ok {
 		node = newNode[V](value)
+		l.lookup[key] = node
+		l.reverseLookup[node] = key
 		l.length++
 		l.prepend(node)
 		l.trimCache()
-
-		l.lookup[key] = node
-		l.reverseLookup[node] = key
 	} else {
-		l.detach(node)
-		l.prepend(node)
+		node.value = value
+		l.moveToFront(node)
 	}
-
 }
 
 func (l *LRU[K, V]) Get(key K) (V, error) {
-	// check the cache for existence
 	node, ok := l.lookup[key]
 	if !ok {
 		var zero V
 		return zero, errors.New("no value")
 	}
 
-	l.detach(node)
+	l.moveToFront(node)
 
-	l.prepend(node)
-
-	// return out the value found or undefined if no exist
 	return node.value, nil
 }
 
 func (l *LRU[K, V]) detach(node *Node[V]) {
-	if node.prev == nil {
+	if node == nil {
+		return
+	}
+
+	if node.prev != nil {
 		node.prev.next = node.next
+	} else {
+		l.head = node.next
 	}
-	if node.next == nil {
+
+	if node.next != nil {
 		node.next.prev = node.prev
-	}
-
-	if l.length == 1 {
-		l.tail = nil
-		l.head = nil
-	}
-
-	if l.head == node {
-		l.head = l.head.next
-	}
-	if l.tail == node {
-		l.tail = l.tail.prev
+	} else {
+		l.tail = node.prev
 	}
 
 	node.next = nil
 	node.prev = nil
-
 }
 
 func (l *LRU[K, V]) prepend(node *Node[V]) {
 	if l.head == nil {
 		l.head = node
 		l.tail = node
+		return
 	}
+
 	node.next = l.head
 	l.head.prev = node
 	l.head = node
+}
+
+func (l *LRU[K, V]) moveToFront(node *Node[V]) {
+	if node == nil || l.head == node {
+		return
+	}
+
+	l.detach(node)
+	l.prepend(node)
 }
 
 func (l *LRU[K, V]) trimCache() {
@@ -117,9 +120,22 @@ func (l *LRU[K, V]) trimCache() {
 	delete(l.lookup, key)
 	delete(l.reverseLookup, tail)
 	l.length--
-
 }
 
 func main() {
+	cache := newLRU[string, int](3)
+	cache.Update("a", 1)
+	cache.Update("b", 2)
+
+	value, err := cache.Get("a")
+	fmt.Printf("Get a: value=%d err=%v\n", value, err)
+
+	cache.Update("c", 3)
+
+	_, err = cache.Get("b")
+	fmt.Printf("Get b after eviction: err=%v\n", err)
+
+	value, err = cache.Get("c")
+	fmt.Printf("Get c: value=%d err=%v\n", value, err)
 
 }
