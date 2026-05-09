@@ -12,31 +12,21 @@ type Bst struct {
 	Node[int]
 }
 
-func walkInsert(val int, node *Node[int]) bool {
-	if node == nil {
-		return true
-	}
-
+func walkInsert(val int, node *Node[int]) {
 	if val <= node.value {
-		found := walkInsert(val, node.left)
-		if found {
-			node.left = &Node[int]{
-				value: val,
-			}
-			return false
+		if node.left == nil {
+			node.left = &Node[int]{value: val}
+			return
 		}
+		walkInsert(val, node.left)
+		return
 	}
 
-	if val > node.value {
-		found := walkInsert(val, node.right)
-		if found {
-			node.right = &Node[int]{
-				value: val,
-			}
-			return false
-		}
+	if node.right == nil {
+		node.right = &Node[int]{value: val}
+		return
 	}
-	return false
+	walkInsert(val, node.right)
 }
 
 func (b *Bst) Insert(val int) {
@@ -49,13 +39,20 @@ func newBst(root int) *Bst {
 	}
 }
 
-func dfs(n *Node[int]) {
+func dfs(n *Node[int], res *[]int) {
 	if n == nil {
 		return
 	}
-	dfs(n.left)
-	fmt.Println(n.value)
-	dfs(n.right)
+	dfs(n.left, res)
+	*res = append(*res, n.value)
+	dfs(n.right, res)
+}
+
+func (b *Bst) Get() []int {
+	res := make([]int, 0)
+
+	dfs(&b.Node, &res)
+	return res
 }
 
 func main() {
@@ -69,5 +66,5 @@ func main() {
 	b.Insert(5)
 	b.Insert(12)
 
-	dfs(&b.Node)
+	fmt.Println(b.Get())
 }
