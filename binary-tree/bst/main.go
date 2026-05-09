@@ -55,6 +55,68 @@ func (b *Bst) Get() []int {
 	return res
 }
 
+func walkFind(node *Node[int], needle int) *Node[int] {
+	if node == nil {
+		return nil
+	}
+	if node.value == needle {
+		return node
+	}
+	if needle < node.value {
+		return walkFind(node.left, needle)
+	}
+
+	if needle >= node.value {
+		return walkFind(node.right, needle)
+	}
+
+	return nil
+}
+func (b *Bst) find(val int) *Node[int] {
+	return walkFind(&b.Node, val)
+
+}
+
+func findMin(node *Node[int]) *Node[int] {
+	if node.left == nil {
+		return node
+	}
+	return findMin(node.left)
+
+}
+
+func walkDelete(node *Node[int], needle int) *Node[int] {
+	if node == nil {
+		return nil
+	}
+
+	if needle < node.value {
+		node.left = walkDelete(node.left, needle)
+	} else if needle > node.value {
+		node.right = walkDelete(node.right, needle)
+	} else {
+		if node.left == nil {
+			return node.right
+		} else if node.right == nil {
+			return node.left
+		}
+
+		// two children
+
+		minNode := findMin(node.right)
+
+		node.value = minNode.value
+
+		node.right = walkDelete(node.right, minNode.value)
+	}
+
+	return node
+}
+
+func (b *Bst) Delete(val int) {
+	walkDelete(&b.Node, val)
+}
+
 func main() {
 	b := newBst(30)
 	b.Insert(20)
@@ -65,6 +127,12 @@ func main() {
 	b.Insert(2)
 	b.Insert(5)
 	b.Insert(12)
+	b.Insert(11)
+	b.Insert(1)
+
+	fmt.Println(b.Get())
+
+	b.Delete(20)
 
 	fmt.Println(b.Get())
 }
