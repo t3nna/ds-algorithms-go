@@ -9,7 +9,7 @@ type Node[T comparable] struct {
 }
 
 type Bst struct {
-	Node[int]
+	root *Node[int]
 }
 
 func walkInsert(val int, node *Node[int]) {
@@ -30,12 +30,17 @@ func walkInsert(val int, node *Node[int]) {
 }
 
 func (b *Bst) Insert(val int) {
-	walkInsert(val, &b.Node)
+	if b.root == nil {
+		b.root = &Node[int]{value: val}
+		return
+	}
+
+	walkInsert(val, b.root)
 }
 
 func newBst(root int) *Bst {
 	return &Bst{
-		Node[int]{value: root},
+		root: &Node[int]{value: root},
 	}
 }
 
@@ -51,7 +56,7 @@ func dfs(n *Node[int], res *[]int) {
 func (b *Bst) Get() []int {
 	res := make([]int, 0)
 
-	dfs(&b.Node, &res)
+	dfs(b.root, &res)
 	return res
 }
 
@@ -73,7 +78,7 @@ func walkFind(node *Node[int], needle int) *Node[int] {
 	return nil
 }
 func (b *Bst) find(val int) *Node[int] {
-	return walkFind(&b.Node, val)
+	return walkFind(b.root, val)
 
 }
 
@@ -114,7 +119,7 @@ func walkDelete(node *Node[int], needle int) *Node[int] {
 }
 
 func (b *Bst) Delete(val int) {
-	walkDelete(&b.Node, val)
+	b.root = walkDelete(b.root, val)
 }
 
 func main() {
